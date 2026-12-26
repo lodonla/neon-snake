@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d21">
+  <title>NEON SNAKE · 霓虹贪吃蛇</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%235afac2' d='M2 2h12v5H6v2h8v5H1v-3h10v-1H2z'/%3E%3Cpath d='M10 3h2v2h-2z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="js/snake.js"></script>
+  <script defer src="js/art.js"></script>
+  <script defer src="js/effects.js"></script>
+  <script defer src="js/render.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/game.js"></script>
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="sound-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5q3 3.5 0 7M19 5.5q5 6.5 0 13"/></symbol>
+    <symbol id="sound-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1.2.9-1.5 1.2-1.5 2.1M12 16.4v.1"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.8 2 .9 2.5-1.3 2.1 3.5-2.1 2v4.2l2.1 2-2.1 3.5-2.5-1.3-2 .9L14 22h-4l-.6-2.8-2-.9-2.5 1.3-2.1-3.5 2.1-2V9.9l-2.1-2 2.1-3.5 2.5 1.3 2-.9z"/><circle cx="12" cy="12" r="3.3"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4.8Q5 2 7.7 3.5l13 7.1q2.2 1.4 0 2.8l-13 7.1Q5 22 5 19.2Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" stroke-linecap="butt" d="M7 4v16M17 4v16"/></symbol>
+    <symbol id="restart" viewBox="0 0 24 24"><path d="M4 5v6h6M4.5 10A8 8 0 1 1 5 16"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  </svg>
+  <main class="arcade">
+    <header>
+      <h1 aria-label="NEON SNAKE 霓虹贪吃蛇"><canvas id="brand" aria-hidden="true"></canvas></h1>
+      <nav aria-label="游戏工具">
+        <button id="sound" aria-label="音效" aria-pressed="true" title="关闭音效"><svg><use href="#sound-on"/></svg></button>
+        <button id="open-settings" aria-label="游戏设置" title="游戏设置"><svg><use href="#gear"/></svg></button>
+        <button id="open-help" aria-label="玩法说明" title="玩法说明"><svg><use href="#help"/></svg><span>玩法说明</span></button>
+      </nav>
+    </header>
+
+    <section class="board-frame" aria-label="游戏区域">
+      <div class="screen">
+        <canvas id="board" aria-label="贪吃蛇棋盘，按空格键或点击开始，滑动或按方向键移动"></canvas>
+        <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+        <div id="prompt" aria-hidden="true"><span class="desktop">按 <kbd>Space</kbd> 开始游戏</span><span class="mobile">轻触棋盘开始游戏</span></div>
+        <div id="buffs" aria-live="polite"></div>
+        <div id="overlay" hidden>
+          <div class="result">
+            <div id="eyebrow"></div>
+            <h2 id="headline"></h2>
+            <p id="summary"></p>
+            <button id="again" class="primary"></button>
+            <button id="menu" class="quiet">返回主菜单</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel scores" aria-label="计分板">
+      <div class="totals">
+        <div>
+          <h2><canvas data-icon="gem"></canvas>当前得分</h2>
+          <canvas id="score" class="digits" role="img" aria-label="0"></canvas>
+        </div>
+        <div>
+          <h2><canvas data-icon="crown"></canvas>最高纪录</h2>
+          <canvas id="best" class="digits" role="img" aria-label="0"></canvas>
+        </div>
+      </div>
+      <dl>
+        <div><dt>长度</dt><dd id="length"></dd></div>
+        <div><dt>等级</dt><dd id="level"></dd></div>
+        <div><dt>时间</dt><dd id="time"></dd></div>
+      </dl>
+    </section>
+
+    <section class="panel options" aria-label="游戏选项">
+      <h2>游戏模式</h2>
+      <div class="modes" role="group" aria-label="游戏模式">
+        <button data-mode="classic" aria-pressed="true">
+          <canvas data-icon="pad"></canvas>
+          <span>经典模式<small>撞墙或碰到自己即结束</small></span><i></i>
+        </button>
+        <button data-mode="wrap" aria-pressed="false">
+          <canvas data-icon="portal"></canvas>
+          <span>穿墙模式<small>穿过边界，从对侧出现</small></span><i></i>
+        </button>
+        <button data-mode="challenge" aria-pressed="false">
+          <canvas data-icon="bolt"></canvas>
+          <span>挑战模式<small>躲避障碍，收集限时道具</small></span><i></i>
+        </button>
+      </div>
+      <h2>难度选择</h2>
+      <div class="difficulties" role="group" aria-label="难度选择">
+        <button data-difficulty="easy" aria-pressed="false">简单</button>
+        <button data-difficulty="normal" aria-pressed="true">普通</button>
+        <button data-difficulty="hard" aria-pressed="false">困难</button>
+      </div>
+    </section>
+    <div class="actions">
+      <button id="action" class="primary"><svg><use href="#play"/></svg><span>开始游戏</span></button>
+      <button id="retry" aria-label="重新开始" title="重新开始 (R)" hidden><svg><use href="#restart"/></svg></button>
+    </div>
+    <div class="dpad" role="group" aria-label="控制方向" hidden>
+      <button data-dir="left" aria-label="向左"><svg><use href="#arrow"/></svg></button>
+      <button data-dir="up" aria-label="向上"><svg><use href="#arrow"/></svg></button>
+      <button data-dir="down" aria-label="向下"><svg><use href="#arrow"/></svg></button>
+      <button data-dir="right" aria-label="向右"><svg><use href="#arrow"/></svg></button>
+    </div>
+    <footer aria-label="快捷键">
+      <span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><b>或</b><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+      <span><kbd>Space</kbd> 暂停 / 继续</span>
+      <span><kbd>R</kbd> 重新开始</span>
+    </footer>
+  </main>
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <button class="close" aria-label="关闭"><svg><use href="#close"/></svg></button>
+    <h2 id="help-title">玩法说明</h2>
+    <p>方向键、WASD、滑动棋盘或屏幕方向键都可以转弯。蛇不能直接掉头。空格暂停或继续，R 键重新开局。</p>
+    <p>吃苹果加 10 分，蛇身长一格。3 秒内再吃，每次多加 2 分，最多额外加 10 分。每吃 5 个苹果升一级，速度逐渐加快。</p>
+    <p>碰到自己就会结束。只有穿墙模式可以从对面穿出。填满所有可用格子即获胜。</p>
+    <h3>挑战模式道具</h3>
+    <p>每次升级会增加障碍，最多 24 格。每吃 3 个苹果有机会出现一件道具，8 秒后消失。</p>
+    <ul>
+      <li><canvas data-icon="gold"></canvas><strong>黄金果实</strong>额外获得 50 分</li>
+      <li><canvas data-icon="freeze"></canvas><strong>冰冻果实</strong>减速 6 秒</li>
+      <li><canvas data-icon="shield"></canvas><strong>护盾</strong>抵挡一次碰撞并转向</li>
+      <li><canvas data-icon="double"></canvas><strong>双倍积分</strong>10 秒内得分翻倍</li>
+    </ul>
+    <button class="primary close">知道了</button>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <button class="close" aria-label="关闭"><svg><use href="#close"/></svg></button>
+    <h2 id="settings-title">游戏设置</h2>
+    <label>游戏音效<input id="audio-enabled" type="checkbox" role="switch"></label>
+    <label>粒子与动态特效<input id="effects-enabled" type="checkbox" role="switch"></label>
+    <label>显示屏幕方向键<input id="pad-enabled" type="checkbox" role="switch"></label>
+    <p>开始后可用方向键控制。关闭屏幕方向键后仍可滑动棋盘。</p>
+    <button class="primary close">完成</button>
+  </dialog>
+  <noscript>请启用 JavaScript 后开始游戏。</noscript>
+</body>
+</html>
